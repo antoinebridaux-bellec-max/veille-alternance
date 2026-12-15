@@ -277,9 +277,20 @@ def envoie_mail(ajoutees):
     log("E-mail récapitulatif envoyé.")
 
 
+def diagnostic_cles(url, key):
+    """Décrit les secrets Supabase sans jamais les afficher."""
+    sorte = ("clé secrète" if key.startswith("sb_secret_") else "clé publique (pas la bonne)" if key.startswith("sb_publishable_")
+             else "ancienne clé JWT" if key.startswith("eyJ") else "format inconnu")
+    ok_url = url.rstrip("/") == "https://blgyqqoqbtrbpofgkwji.supabase.co"
+    propre = key.isascii() and " " not in key
+    return (f"Diagnostic : {sorte}, {len(key)} caractères, caractères {'normaux' if propre else 'suspects (… ou espace)'} ; "
+            f"adresse Supabase {'correcte' if ok_url else 'différente de celle attendue'}.")
+
+
 # ---------------------------------------------------------------- programme
 def main():
     sb_url, sb_key = env("SUPABASE_URL"), env("SUPABASE_SERVICE_KEY")
+    print(diagnostic_cles(sb_url, sb_key))
     lba_key = os.environ.get("LBA_API_KEY")
     cid, secret = os.environ.get("FT_CLIENT_ID"), os.environ.get("FT_CLIENT_SECRET")
     if not lba_key and not (cid and secret):
