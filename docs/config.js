@@ -5,5 +5,5 @@
 // la base n'ouvre ses données qu'aux membres connectés.
 window.VEILLE_CONFIG = {
   SUPABASE_URL: "https://blgyqqoqbtrbpofgkwji.supabase.co",
-  SUPABASE_ANON_KEY: "A_REMPLACER"
+  SUPABASE_ANON_KEY: "sb_publis…"
 };
