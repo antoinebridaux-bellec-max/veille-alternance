@@ -2,11 +2,15 @@
 Veille alternance Finistère – collecte automatique des offres.
 
 Lancé chaque matin par GitHub Actions (voir .github/workflows/collecte.yml).
-Source : API officielle « Offres d'emploi v2 » de France Travail (francetravail.io),
-qui regroupe les offres de France Travail et de ses sites partenaires.
+Sources :
+  - API La bonne alternance (api.apprentissage.beta.gouv.fr) : toutes les offres d'alternance
+    collectées par La bonne alternance et ses partenaires (France Travail, Hellowork, etc.).
+  - API « Offres d'emploi » de France Travail (facultative) : CDI et CDD, si l'accès est ouvert
+    et que les identifiants FT_CLIENT_ID / FT_CLIENT_SECRET sont renseignés.
 
 Variables d'environnement (secrets GitHub) :
-  FT_CLIENT_ID, FT_CLIENT_SECRET   identifiants francetravail.io
+  LBA_API_KEY                      jeton de l'API La bonne alternance
+  FT_CLIENT_ID, FT_CLIENT_SECRET   identifiants francetravail.io (facultatifs)
   SUPABASE_URL, SUPABASE_SERVICE_KEY   projet Supabase (clé « secret » ou ancienne clé « service_role »)
   JOURS (facultatif)               ancienneté maximale des offres : 1, 3, 7, 14 ou 31 (défaut 3)
   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_TO (facultatifs) : e-mail récapitulatif
@@ -144,6 +148,82 @@ def convertit(o):
     }
 
 
+# ---------------------------------------------------------------- La bonne alternance
+LBA_URL = "https://api.apprentissage.beta.gouv.fr/api/job/v1/search"
+POINTS = {"Quimper": (47.9966, -4.0973), "Brest": (48.3904, -4.4861), "Morlaix": (48.5777, -3.8280),
+          "Quimperlé": (47.8728, -3.5490), "Carhaix": (48.2760, -3.5730)}
+CP29 = re.compile(r"\b(29\d{3})\s+([^,]+?)\s*$")
+
+
+def lba_search(key, params):
+    for essai in range(4):
+        r = requests.get(LBA_URL, params=params, headers={"Authorization": f"Bearer {key}",
+                         "Accept": "application/json"}, timeout=90)
+        if r.status_code == 429:
+            time.sleep(3 + essai * 3)
+            continue
+        break
+    if r.status_code in (401, 403):
+        sys.exit(f"Jeton La bonne alternance refusé ({r.status_code}). Vérifie le secret LBA_API_KEY.")
+    if r.status_code != 200:
+        log(f"  ! La bonne alternance {params} : {r.status_code} {r.text[:200]}")
+        return []
+    return (r.json() or {}).get("jobs") or []
+
+
+def lba_convertit(j):
+    wp = j.get("workplace") or {}
+    adr = ((wp.get("location") or {}).get("address") or "").strip()
+    m = CP29.search(adr)
+    if not m:
+        return None  # hors Finistère
+    ville_txt = ville({"libelle": m.group(2)})
+    offre = j.get("offer") or {}
+    pub = offre.get("publication") or j.get("publication") or {}
+    if (offre.get("status") or "Active") != "Active":
+        return None
+    ident = j.get("identifier") or {}
+    oid = ident.get("id") or ident.get("partner_job_id")
+    if not oid or not offre.get("title"):
+        return None
+    contrat = j.get("contract") or {}
+    duree = contrat.get("duration")
+    partenaire = ident.get("partner_label") or "La bonne alternance"
+    src = "La bonne alternance" + ("" if partenaire in ("La bonne alternance", "LBA") else f" ({partenaire})")
+    ent = (wp.get("brand") or wp.get("name") or wp.get("legal_name") or "").strip() or "Entreprise non communiquée"
+    url = (j.get("apply") or {}).get("url") or ""
+    if not url.startswith("https://"):
+        url = f"https://labonnealternance.apprentissage.beta.gouv.fr/emploi/{oid}"
+    return {
+        "id": "lba-" + str(oid)[:80],
+        "t": nettoie_titre(offre.get("title")) or "Offre sans titre",
+        "e": ent[:120],
+        "v": ville_txt,
+        "d": str(pub.get("creation") or "")[:10] or None,
+        "url": url[:500],
+        "src": src[:80],
+        "ct": "alt",
+        "dur": (f"{duree} mois" if duree else ", ".join(contrat.get("type") or []))[:60],
+        "ap": False,
+    }
+
+
+def collecte_lba(key):
+    brutes = {}
+    lots = [{"departements": "29"}] + [{"latitude": la, "longitude": lo, "radius": 30} for la, lo in POINTS.values()]
+    for p in lots:
+        res = lba_search(key, p)
+        log(f"La bonne alternance {p} : {len(res)} offres")
+        for j in res:
+            o = lba_convertit(j)
+            if o:
+                brutes[o["id"]] = o
+        time.sleep(0.5)
+    jours = int(os.environ.get("JOURS") or "3")
+    limite = (dt.date.today() - dt.timedelta(days=max(jours, 31))).isoformat()
+    return [o for o in brutes.values() if (o["d"] or "") >= limite]
+
+
 # ---------------------------------------------------------------- Supabase
 def supabase_insert(url, key, rows):
     """Ajoute les nouvelles offres ; celles déjà connues sont ignorées. Renvoie les lignes réellement ajoutées."""
@@ -199,36 +279,46 @@ def envoie_mail(ajoutees):
 
 # ---------------------------------------------------------------- programme
 def main():
-    cid, secret = env("FT_CLIENT_ID"), env("FT_CLIENT_SECRET")
     sb_url, sb_key = env("SUPABASE_URL"), env("SUPABASE_SERVICE_KEY")
+    lba_key = os.environ.get("LBA_API_KEY")
+    cid, secret = os.environ.get("FT_CLIENT_ID"), os.environ.get("FT_CLIENT_SECRET")
+    if not lba_key and not (cid and secret):
+        sys.exit("Aucune source configurée : ajoute le secret LBA_API_KEY (La bonne alternance).")
     jours = os.environ.get("JOURS") or "3"
     if jours not in {"1", "3", "7", "14", "31"}:
         jours = "3"
+    rows = []
 
-    token = ft_token(cid, secret)
-    base = {"departement": DEPARTEMENT, "publieeDepuis": jours, "sort": "1"}
-    brutes = {}
+    if lba_key:
+        rows += collecte_lba(lba_key)
 
-    # Alternance : tous les métiers (apprentissage E2 et professionnalisation FS)
-    for nature in ("E2", "FS"):
-        res = ft_search(token, dict(base, natureContrat=nature))
-        log(f"Alternance {nature} : {len(res)} offres")
-        for o in res:
-            brutes[o.get("id")] = o
+    if cid and secret:
+        try:
+            token = ft_token(cid, secret)
+            base = {"departement": DEPARTEMENT, "publieeDepuis": jours, "sort": "1"}
+            brutes = {}
+            for nature in ("E2", "FS"):
+                for o in ft_search(token, dict(base, natureContrat=nature)):
+                    brutes[o.get("id")] = o
+            for tc in ("CDI", "CDD"):
+                for i in range(0, len(ROME_SKILZH), 10):
+                    for o in ft_search(token, dict(base, typeContrat=tc, codeROME=",".join(ROME_SKILZH[i:i + 10]))):
+                        brutes.setdefault(o.get("id"), o)
+            rows += [r for r in (convertit(o) for o in brutes.values()) if r]
+            log(f"France Travail : {len(brutes)} offres lues.")
+        except SystemExit as e:
+            log(f"France Travail ignoré : {e}")
 
-    # CDI et CDD : métiers des formations Skilzh
-    for tc in ("CDI", "CDD"):
-        for i in range(0, len(ROME_SKILZH), 10):
-            res = ft_search(token, dict(base, typeContrat=tc, codeROME=",".join(ROME_SKILZH[i:i + 10])))
-            log(f"{tc} métiers {i // 10 + 1} : {len(res)} offres")
-            for o in res:
-                brutes.setdefault(o.get("id"), o)
-
-    rows = [r for r in (convertit(o) for o in brutes.values()) if r]
+    vus, uniques = set(), []
     for r in rows:
+        k = (r["t"].lower(), r["e"].lower(), r["v"].lower())
+        if k in vus:
+            continue
+        vus.add(k)
         r["lot"] = dt.date.today().isoformat()
-    log(f"{len(rows)} offres retenues après tri des contrats.")
-    ajoutees = supabase_insert(sb_url, sb_key, rows) if rows else []
+        uniques.append(r)
+    log(f"{len(uniques)} offres retenues dans le Finistère.")
+    ajoutees = supabase_insert(sb_url, sb_key, uniques) if uniques else []
     log(f"{len(ajoutees)} nouvelle(s) offre(s) ajoutée(s) à l'application.")
     if ajoutees:
         try:
