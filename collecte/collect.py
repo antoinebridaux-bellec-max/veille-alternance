@@ -290,6 +290,7 @@ def diagnostic_cles(url, key):
 # ---------------------------------------------------------------- programme
 def main():
     sb_url, sb_key = env("SUPABASE_URL"), env("SUPABASE_SERVICE_KEY")
+    sb_key = "".join(sb_key.split())  # retire espaces et retours à la ligne collés par erreur
     print(diagnostic_cles(sb_url, sb_key))
     lba_key = os.environ.get("LBA_API_KEY")
     cid, secret = os.environ.get("FT_CLIENT_ID"), os.environ.get("FT_CLIENT_SECRET")
