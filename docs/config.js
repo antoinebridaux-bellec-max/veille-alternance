@@ -1,8 +1,9 @@
 // Réglages de connexion à la base Supabase.
-// Remplace les deux valeurs ci-dessous par celles de ton projet
-// (Supabase > Project Settings > API) : « Project URL » et clé « anon public ».
-// La clé « anon » peut être publique : la base n'ouvre ses données qu'aux membres connectés.
+// SUPABASE_URL : adresse du projet (déjà renseignée).
+// SUPABASE_ANON_KEY : remplace A_REMPLACER par la clé publique « publishable » (ou « anon public »)
+// trouvée dans Supabase > Project Settings > API Keys. Cette clé peut être publique :
+// la base n'ouvre ses données qu'aux membres connectés.
 window.VEILLE_CONFIG = {
-  SUPABASE_URL: "https://A_REMPLACER.supabase.co",
+  SUPABASE_URL: "https://blgyqqoqbtrbpofgkwji.supabase.co",
   SUPABASE_ANON_KEY: "A_REMPLACER"
 };
