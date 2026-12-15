@@ -304,6 +304,14 @@ def main():
     if lba_key:
         rows += collecte_lba(lba_key)
 
+    # Sites carrière des entreprises (alternance en Bretagne) : werecruit, Cegid, Talentsoft
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import sites_carriere
+        rows += sites_carriere.collecte(log)
+    except Exception as e:  # cette source est facultative
+        log(f"Sites carrière ignorés : {type(e).__name__} {e}")
+
     if cid and secret:
         try:
             token = ft_token(cid, secret)
@@ -329,7 +337,7 @@ def main():
         vus.add(k)
         r["lot"] = dt.date.today().isoformat()
         uniques.append(r)
-    log(f"{len(uniques)} offres retenues dans le Finistère.")
+    log(f"{len(uniques)} offres retenues (Finistère pour La bonne alternance, Bretagne pour les sites carrière).")
     ajoutees = supabase_insert(sb_url, sb_key, uniques) if uniques else []
     log(f"{len(ajoutees)} nouvelle(s) offre(s) ajoutée(s) à l'application.")
     if ajoutees:
