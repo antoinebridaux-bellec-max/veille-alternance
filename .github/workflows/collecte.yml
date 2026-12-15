@@ -20,7 +20,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python collecte/collect.py
+      # Les secrets sont nettoyés (espaces et retours à la ligne en trop) avant la collecte.
+      - run: python -c "import os, runpy; [os.environ.__setitem__(k, v.strip()) for k, v in list(os.environ.items())]; runpy.run_path('collecte/collect.py', run_name='__main__')"
         env:
           LBA_API_KEY: ${{ secrets.LBA_API_KEY }}
           FT_CLIENT_ID: ${{ secrets.FT_CLIENT_ID }}
