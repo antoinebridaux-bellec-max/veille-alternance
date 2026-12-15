@@ -22,6 +22,7 @@ jobs:
       - run: pip install requests
       - run: python collecte/collect.py
         env:
+          LBA_API_KEY: ${{ secrets.LBA_API_KEY }}
           FT_CLIENT_ID: ${{ secrets.FT_CLIENT_ID }}
           FT_CLIENT_SECRET: ${{ secrets.FT_CLIENT_SECRET }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
