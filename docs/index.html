@@ -576,9 +576,9 @@ function mkDb(sb){
  db.collection('cibles').onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=d.data();cibles=m;render()},()=>{});
  db.collection('clients').onSnapshot(s=>{const docs=s.docs.map(d=>({id:d.id,...d.data()}));cliDocs=docs.map(d=>d.id);const parts=docs.filter(d=>/^p\d+$/.test(d.id));const use=parts.length?parts:docs.filter(d=>d.id==='liste');use.sort((a,b)=>a.id.localeCompare(b.id));clients=use.flatMap(d=>d.lignes||[]);cliMaj=use.reduce((m,d)=>d.maj>m?d.maj:m,'');indexClients();render()},()=>{});
 })();
-window.VAF={V,render,esc,safeUrl};
+window.VAF={V,render,esc,safeUrl,card,offres:()=>offers};
 }
 </script>
-<script src="sites-carriere.js?v=2"></script>
+<script src="sites-carriere.js?v=3"></script>
 </body>
 </html>
