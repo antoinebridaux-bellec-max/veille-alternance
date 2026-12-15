@@ -152,7 +152,7 @@ def convertit(o):
 LBA_URL = "https://api.apprentissage.beta.gouv.fr/api/job/v1/search"
 POINTS = {"Quimper": (47.9966, -4.0973), "Brest": (48.3904, -4.4861), "Morlaix": (48.5777, -3.8280),
           "Quimperlé": (47.8728, -3.5490), "Carhaix": (48.2760, -3.5730)}
-CP29 = re.compile(r"\b(29\d{3})\s+([^,]+?)\s*$")
+CP29 = re.compile(r"\b(29\d{3})\s+([^,\d]+?)\s*(?:,|$)")
 
 
 def lba_search(key, params):
