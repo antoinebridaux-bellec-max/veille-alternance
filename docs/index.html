@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veille alternance Finistère</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icone.svg"><meta name="theme-color" content="#111114">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de travail d'une équipe relations entreprises, net, dense, fiable.
+   IDEA: le CRM de prospection d'une école de l'alternance, branché sur les sites d'emploi.
+   PICTURE: tableau de bord chiffré puis listes vivantes ; plan schématique de tournée.
+   COLOUR and TYPE: noir Skilzh, jaune, orange, bleu, rose des 4 pôles ; Outfit.
+   LAYOUT: bandeau noir, barre d'onglets collante, une vue à la fois, fiche entreprise en panneau. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f2,#0d0d0f);--card:light-dark(#fff,#17171b);--ink:light-dark(#111114,#f2f2f0);--mut:light-dark(#5b5b63,#a5a5ae);--line:light-dark(#e1e1dc,#2b2b31);--y:#f5c400;--o:#f26522;--b:#2d4fc7;--p:#e6177a;--g:#1f9d55;--acc:light-dark(#2d4fc7,#8aa4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#0d0d0f;color:#f2f2f0}
+.stripe{height:8px;background:linear-gradient(90deg,var(--y) 0 25%,var(--o) 25% 50%,var(--b) 50% 75%,var(--p) 75%)}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:#b9b9c2;margin:0;max-width:72ch}
+</style>
+<header><div class="stripe"></div><div class="band"><div class="wrap">
+<div style="display:flex;gap:12px;align-items:start;justify-content:space-between;flex-wrap:wrap"><h1>Veille alternance Finistère</h1><button class="btn" id="logout" hidden style="color:var(--ink)">Se déconnecter</button></div>
+<p class="sub">Les entreprises du Finistère qui recrutent des alternants, les écoles concurrentes qui les démarchent, et tout ce qu'il faut pour les convaincre de choisir Skilzh.</p>
+</div></div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.tab,.btn{flex:none;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri{background:var(--b);border-color:var(--b);color:#fff}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:900px){.bar{position:static}}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin-bottom:10px;flex-wrap:wrap}
+.segb{flex:1 1 120px;min-height:52px;border:0;border-right:1px solid var(--line);background:none;cursor:pointer;font-weight:600;font-size:16px}
+.segb:last-child{border-right:0}.seg2 .segb{min-height:46px;font-size:15px}
+.grp{display:grid;gap:10px;margin-top:8px}.grph{border-left:6px solid var(--gc);padding:4px 0 4px 12px}.grph h2{font-size:22px}.grph h2 span{font-size:15px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--gc) 18%,transparent);vertical-align:middle}.segb b{display:inline-block;margin-left:6px;font-size:13px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--mut) 15%,transparent)}
+.segb[aria-selected=true]{background:var(--ink);color:var(--bg)}.segb[aria-selected=true] b{background:color-mix(in srgb,var(--bg) 25%,transparent)}
+</style>
+<nav class="bar band"><div class="wrap tabs" role="tablist" id="tabs">
+<button class="tab" role="tab" data-v="dash">Tableau de bord</button>
+<button class="tab" role="tab" data-v="off" data-c="alt">Alternance <span id="nAlt"></span></button>
+<button class="tab" role="tab" data-v="off" data-c="cdi">CDI <span id="nCdi"></span></button>
+<button class="tab" role="tab" data-v="off" data-c="cdd">CDD <span id="nCdd"></span></button>
+<button class="tab" role="tab" data-v="ent">Entreprises <span id="nEnt"></span></button>
+<button class="tab" role="tab" data-v="conc">Concurrence</button>
+<button class="tab" role="tab" data-v="pis">Pistes <span id="nPis"></span></button>
+<button class="tab" role="tab" data-v="tour">Tournée <span id="nTour"></span></button>
+<button class="tab" role="tab" data-v="cli">Fichier clients</button>
+</div></nav>
+
+<style>
+main .wrap{display:grid;gap:18px}
+h2{font-size:24px;line-height:1.15;margin:0}
+h3{font-size:18px;margin:0 0 10px}
+.note{font-size:13px;color:var(--mut);margin:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:clamp(26px,3.2vw,36px);line-height:1.05;font-weight:800}
+.kpi span{color:var(--mut);font-size:14px}
+.rows{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.row .tr{height:14px;background:color-mix(in srgb,var(--mut) 14%,transparent);border-radius:7px;overflow:hidden}
+.row .fl{display:block;height:100%;background:var(--c,var(--b));border-radius:7px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.row .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alert{border-left:5px solid var(--o);padding:10px 14px;background:color-mix(in srgb,var(--o) 9%,var(--card));border-radius:10px;font-size:15px}
+.alert.ok{border-color:var(--g);background:color-mix(in srgb,var(--g) 9%,var(--card))}
+.link{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-decoration:underline;text-align:left}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main class="band"><div class="wrap">
+<p class="note" id="info">Chargement des données…</p>
+<div id="view"></div>
+<p class="note">Sources : sites d'emploi publics (HelloWork, Indeed, Welcome to the Jungle, JobTeaser, Meteojob…), mis à jour chaque matin de semaine. Une date précédée de « ≈ » est estimée. Les statuts, notes, contacts, entreprises identifiées et le fichier clients sont partagés avec toutes les personnes qui ont accès à cette page ; la sélection de tournée et la signature restent sur ton appareil.</p>
+</div></main>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.tools label,.f label{display:grid;gap:4px;font-size:13px;color:var(--mut);flex:1 1 150px}
+input,select,textarea{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+textarea{min-height:140px;resize:vertical}
+.chk{display:flex!important;align-items:center;gap:8px;flex:0 0 auto!important;min-height:44px;color:var(--ink)!important;font-size:15px!important}
+.chk input{width:20px;height:20px;min-height:0}
+.off{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;border-left:5px solid var(--pc,var(--line))}
+.off h4{margin:0;font-size:17px;line-height:1.3}
+.off h4 a{color:inherit;text-decoration:none}.off h4 a:hover{text-decoration:underline}
+.meta{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.meta b{color:var(--ink);font-weight:600}
+.side{text-align:right;font-size:14px;color:var(--mut);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;align-items:center}
+.tag{font-size:13px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--pc,#888) 16%,transparent);white-space:nowrap}
+.tag.eco{background:color-mix(in srgb,var(--mut) 18%,transparent)}
+.tag.new{background:var(--o);color:#fff;font-weight:700}
+.tag.old{background:transparent;border:1px dashed var(--mut);color:var(--mut)}
+.tag.cli{background:var(--g);color:#fff;font-weight:600}
+.list{display:grid;gap:9px}
+.empty{padding:36px;text-align:center;color:var(--mut);background:var(--card);border-radius:12px;border:1px dashed var(--line)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td select,td input{min-height:38px;font-size:15px;padding:5px 8px}
+.score{display:inline-grid;place-items:center;min-width:42px;height:30px;border-radius:8px;font-weight:700;color:#fff;background:var(--sc)}
+.side{display:grid;gap:8px;justify-items:end;align-content:start}.pub{display:grid;justify-items:end;line-height:1.3}.pub span:first-child{font-size:12px}.pub b{color:var(--ink);font-size:15px}.voir{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);background:var(--bg)}
+@media(max-width:600px){.off{grid-template-columns:minmax(0,1fr)}.side{text-align:left;justify-items:start;grid-auto-flow:column;align-items:center;justify-content:space-between}.pub{justify-items:start}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:20;display:none}
+.ov.on{display:block}
+.fiche{position:fixed;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--bg);z-index:21;overflow-y:auto;transform:translateX(100%);transition:transform .2s;border-left:1px solid var(--line)}
+.fiche.on{transform:none}
+.fh{background:#0d0d0f;color:#f2f2f0;padding:18px 20px;position:sticky;top:0;display:flex;gap:12px;align-items:start;justify-content:space-between}
+.fh h2{color:#f2f2f0}.fh .btn{color:var(--ink)}
+.fb{padding:18px 20px;display:grid;gap:16px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f .w{grid-column:1/-1}
+pre.msg{white-space:pre-wrap;font:15px/1.5 Outfit,system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}
+.lk{display:flex;flex-wrap:wrap;gap:8px}
+.lk a{font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:inherit;text-decoration:none;background:var(--card)}
+.fig{position:relative;min-height:420px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+ol.legs{margin:0;padding-left:1.4em;display:grid;gap:6px}
+@media(max-width:600px){.f{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+</style>
+<div class="ov" id="ov"></div>
+<aside class="fiche" id="fiche" aria-hidden="true"></aside>
+
+<div id="login" hidden>
+<form id="lform" class="lbox">
+<div class="stripe"></div>
+<h2>Veille alternance Finistère</h2>
+<p class="note">Accès réservé à l'équipe Skilzh. Connecte-toi avec l'adresse et le mot de passe que t'a donnés l'administrateur.</p>
+<label>Adresse e-mail<input id="lmail" type="email" autocomplete="username" required></label>
+<label>Mot de passe<input id="lpass" type="password" autocomplete="current-password" required></label>
+<button class="btn pri" type="submit">Se connecter</button>
+<p id="lerr" class="note" role="alert"></p>
+</form></div>
+<style>
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+#login[hidden]{display:none}
+.lbox{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 24px 24px;display:grid;gap:12px;overflow:hidden}
+.lbox .stripe{margin:0 -24px 8px}
+.lbox h2{margin:8px 0 0}
+.lbox label{display:grid;gap:4px;font-weight:500}
+.lbox input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit}
+#lerr{color:#c0262d;min-height:1.2em}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- référentiels ---------- */
+const POLES=[
+ {k:'com',n:'Commerce & vente',f:['BTS MCO','BTS NDRC','Bachelor RCM','Mastère MBE'],c:'#f26522',r:/commerc|vente|vendeu|business|négoci|affaires|clientèle|client|manager|point de vente|adv|marketing/i},
+ {k:'cm',n:'Communication & médias',f:['BTS COM','Bachelor BCOM','Mastère MCOM'],c:'#e6177a',r:/communication|événement|evenement|design|graphi|média|motion|web/i},
+ {k:'rh',n:'RH & paie',f:['Bachelor CRHP','Mastère MRH'],c:'#d4a900',r:/ressources humaines|\brh\b|paie|recrutement/i},
+ {k:'ba',n:'Banque, assurance & patrimoine',f:['Bachelor BA','Mastère MGP'],c:'#1f9d55',r:/banque|assurance|patrimoine|back office|trade|acpr|financier|impôts|protection sociale/i},
+ {k:'ge',n:'Gestion, compta & admin.',f:['BTS GPME','BTS CG','Bachelor CAGDE'],c:'#2d4fc7',r:/compta|gestion|administratif|assistant d'entreprise|assistant d'équipe|auditeur|contrôleur|secrétaire|acheteur/i},
+];
+const OTH={k:'aut',n:'Autres métiers',f:[],c:'#8a8a93'};
+const FDESC={'BTS MCO':'BTS Management Commercial Opérationnel','BTS NDRC':'BTS Négociation et Digitalisation de la Relation Client','Bachelor RCM':'Bachelor Responsable Commercial & Marketing','Mastère MBE':'Mastère Management Business et Entrepreneuriat','BTS COM':'BTS Communication','Bachelor BCOM':'Bachelor Communication & Médias','Mastère MCOM':'Mastère Communication','Bachelor CRHP':'Bachelor Chargé·e des Ressources Humaines et Paie','Mastère MRH':'Mastère Management des Ressources Humaines','Bachelor BA':'Bachelor Banque et Assurance','Mastère MGP':'Mastère Gestion de Patrimoine','BTS GPME':'BTS Gestion de la PME','BTS CG':'BTS Comptabilité Gestion','Bachelor CAGDE':"Bachelor Chargé·e d'Affaires et Gestion d'Entreprise"};
+const ECO=/ipac|ibp groupe|organisme de formation|escam|sup'?ifac|lodima|esli|académie du tourisme|studi|icademie|ihecf|iscod|id school|walter learning|afpa|institut sup|victoria formation|faculté des métiers|institut breton|aftec|mbway|skillie|actual talent|openclassrooms|\bcfa\b|cfa |école|ecole|campus|formation|one business school|ifac/i;
+const ECONAME=e=>{const m=e.match(/escam|sup'?ifac|lodima|esli|académie du tourisme|studi|icademie|ihecf|iscod|id school|walter learning|afpa|institut supérieur d'optique|victoria formation|faculté des métiers|institut breton|aftec|mbway|skillie|actual talent|openclassrooms|bâtiment cfa/i);return m?m[0].replace(/^./,c=>c.toUpperCase()):e};
+const GEO={'quimper':[47.996,-4.102],'brest':[48.390,-4.486],'fouesnant':[47.894,-4.012],'douarnenez':[48.093,-4.329],'concarneau':[47.875,-3.918],"pont-l'abbe":[47.866,-4.223],'saint-martin-des-champs':[48.583,-3.844],'guipavas':[48.434,-4.399],'moelan-sur-mer':[47.814,-3.628],'landerneau':[48.451,-4.250],'guilers':[48.425,-4.559],'chateaulin':[48.196,-4.090],'roscoff':[48.726,-3.985],'gouesnou':[48.452,-4.465],'lesneven':[48.572,-4.320],'morlaix':[48.578,-3.828],'landivisiau':[48.509,-4.069],'quimperle':[47.873,-3.549],'carhaix-plouguer':[48.276,-3.573],'carhaix':[48.276,-3.573],'crozon':[48.247,-4.490],'plougastel-daoulas':[48.373,-4.370],'le relecq-kerhuon':[48.408,-4.398],'saint-pol-de-leon':[48.685,-3.986],'briec':[48.102,-3.997],'ergue-gaberic':[47.997,-4.022],'rosporden':[47.961,-3.835],'benodet':[47.875,-4.106],'plabennec':[48.502,-4.426],'pont-aven':[47.855,-3.747],'tregunc':[47.855,-3.852],'plouzane':[48.383,-4.619],'bohars':[48.429,-4.516],'pluguffan':[47.983,-4.178],'scaer':[48.028,-3.702],'chateauneuf-du-faou':[48.188,-3.817],'audierne':[48.021,-4.539],'penmarch':[47.812,-4.339],'plomelin':[47.933,-4.151],'clohars-carnoet':[47.797,-3.586],'ploudaniel':[48.535,-4.311],'plouvien':[48.533,-4.450],'saint-renan':[48.433,-4.621],'le conquet':[48.360,-4.771],'combrit':[47.887,-4.156],'gouesnach':[47.911,-4.115],'plonéour-lanvern':[47.905,-4.283]};
+const CAMPUS={Quimper:{ll:[47.9966,-4.0973],q:'Skilzh Quimper'},Brest:{ll:[48.4084,-4.4890],q:'Skilzh Brest'}};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const geo=v=>GEO[norm(v).trim()]||null;
+const km=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const road=k=>Math.round(k*1.3);
+const pole=t=>POLES.find(p=>p.r.test(t))||OTH;
+const ekey=e=>norm(e).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'inconnu';
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const age=s=>s?Math.round((today()-pd(s))/864e5):999;
+const fdate=s=>s?pd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'–';
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const CT={alt:['Alternance','#f26522'],cdi:['CDI','#2d4fc7'],cdd:['CDD','#e6177a']};
+const STAT=[['','—'],['a','À contacter'],['c','Contactée'],['r','Rendez-vous'],['p','Partenaire'],['x','Pas intéressée']];
+const statL=v=>(STAT.find(x=>x[0]===v)||STAT[0])[1];
+const PTYPE={cdi:['Recrute en CDI/CDD','#2d4fc7'],impl:['Nouvelle implantation','#e6177a'],rec:['Recrutements annoncés','#f26522'],lba:['Recrute potentiellement','#1f9d55']};
+
+/* ---------- état ---------- */
+let cliQ='',cliMaj='',cliDocs=[];let offers=[],pistes=[],suivi={},cibles={},clients=[],db=null,view=(location.hash.slice(1)||'dash'),maj='';
+let tour=ls.get('vaf-tour',[]),depart=ls.get('vaf-dep','Quimper'),sig=ls.get('vaf-sig','Antoine Bridaux Bellec\nChargé des relations entreprises – Skilzh Quimper & Brest');
+const lastSeen=ls.get('vaf-seen',null);
+const filt=ls.get('vaf-f',{q:'',v:'',p:'',t:'',d:'',n:false});if(!filt.c)filt.c='';
+const efilt=ls.get('vaf-ef',{hot:false,ct:false});
+const isNew=o=>lastSeen?(o.add||o.d)>lastSeen:false;
+const cliSet=()=>new Set(clients.map(c=>ekey(c.n)));
+let cliIdx=new Map(),cliMemo=new Map();
+function indexClients(){cliIdx=new Map();cliMemo=new Map();for(const c of clients){const k=ekey(c.n);if(k&&!cliIdx.has(k))cliIdx.set(k,c)}}
+function clientOf(e){const k=ekey(e);if(!k||!clients.length)return null;if(cliMemo.has(k))return cliMemo.get(k);let r=cliIdx.get(k)||null;if(!r&&k.length>=5){for(const [ck,c] of cliIdx){if(ck.length>=5&&(k.startsWith(ck+'-')||ck.startsWith(k+'-'))){r=c;break}}}cliMemo.set(k,r);return r}
+function isClient(e){return !!clientOf(e)}
+
+/* ---------- agrégation entreprises ---------- */
+function companies(){
+ const m=new Map();
+ const get=(e,v)=>{const k=ekey(e);if(!m.has(k))m.set(k,{k,e,offres:[],via:[],pistes:[],villes:new Set(),poles:new Set(),d:''});const g=m.get(k);if(v)g.villes.add(v);return g};
+ for(const o of offers){
+  if(!o.eco){const g=get(o.e,o.v);g.offres.push(o);g.poles.add(o.p.k);if(o.d>g.d)g.d=o.d}
+  else{const c=(cibles[o.id]&&cibles[o.id].e)||o.cible;if(c){const g=get(c,o.v);g.via.push(o);g.poles.add(o.p.k);if(o.d>g.d)g.d=o.d}}
+ }
+ for(const p of pistes){const g=get(p.e,p.v);g.pistes.push(p);const pl=pole(p.t);if(pl.k!=='aut')g.poles.add(pl.k);if((p.d||'')>g.d)g.d=p.d||g.d}
+ for(const k in suivi){if(!m.has(k)&&suivi[k].entreprise&&suivi[k].statut){const g=get(suivi[k].entreprise,suivi[k].ville||'')}}
+ const out=[...m.values()];for(const g of out){g.cli=isClient(g.e);g.st=(suivi[g.k]||{}).statut||'';Object.assign(g,scoreOf(g))}
+ return out.sort((a,b)=>b.score-a.score);
+}
+function nearest(g){let best=null;for(const v of g.villes){const ll=geo(v);if(!ll)continue;for(const c in CAMPUS){const d=road(km(ll,CAMPUS[c].ll));if(!best||d<best.d)best={d,c,v}}}return best}
+function scoreOf(g){
+ const skilzh=[...g.poles].some(k=>k!=='aut');
+ const n=g.offres.length+g.via.length+g.pistes.length;
+ const a=age(g.d);const near=nearest(g);
+ const parts=[
+  ['Correspond aux formations Skilzh',skilzh?30:0,30],
+  ['Volume de recrutement',Math.min(n*7,20),20],
+  ['Fraîcheur du besoin',a<=14?20:a<=30?14:a<=60?8:2,20],
+  ['Proximité d\'un campus',!near?5:near.d<=15?15:near.d<=35?10:near.d<=60?5:2,15],
+  ['Nouveau prospect (hors fichier clients)',g.cli||g.st==='p'?0:15,15],
+ ];
+ return {score:parts.reduce((s,p)=>s+p[1],0),parts,near,n};
+}
+const scCol=s=>s>=70?'#1f9d55':s>=45?'#f26522':'#8a8a93';
+
+/* ---------- vues ---------- */
+const V={};
+V.dash=()=>{
+ const G=companies(),d30=offers.filter(o=>age(o.d)<=30),ent=offers.filter(o=>!o.eco),ecoN=offers.filter(o=>o.eco).length;
+ const st=k=>Object.values(suivi).filter(s=>s.statut===k).length;
+ const bars=(arr,col)=>{const mx=Math.max(1,...arr.map(x=>x[1]));return `<div class="rows">${arr.map(([l,v,c])=>`<div class="row"><span class="l" title="${esc(l)}">${esc(l)}</span><span class="tr"><span class="fl" style="width:${v/mx*100}%;--c:${c||col}"></span></span><span class="v">${v}</span></div>`).join('')}</div>`};
+ const cnt=(arr,f)=>{const m=new Map();for(const x of arr){const k=f(x);m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1])};
+ const dom=[...POLES,OTH].map(p=>[p.n,offers.filter(o=>o.p.k===p.k).length,p.c]);
+ const vil=cnt(offers,o=>o.v).slice(0,8);
+ const months=[];for(let i=5;i>=0;i--){const d=today();d.setDate(1);d.setMonth(d.getMonth()-i);const key=iso(d).slice(0,7);months.push([d.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}),offers.filter(o=>o.d.slice(0,7)===key).length])}
+ const conc=cnt(offers.filter(o=>o.eco),o=>ECONAME(o.e)).slice(0,6);
+ const funnel=[['Entreprises qui recrutent',G.length,'#8a8a93'],['À contacter',st('a'),'#f26522'],['Contactées',st('c'),'#2d4fc7'],['Rendez-vous',st('r'),'#e6177a'],['Partenaires',st('p'),'#1f9d55']];
+ const cliRec=G.filter(g=>g.cli&&(g.offres.length||g.via.length));
+ const cliVia=G.filter(g=>g.cli&&g.via.length);
+ const top=G.filter(g=>g.st!=='p'&&g.st!=='x').slice(0,8);
+ return `<div class="kpis">
+ <div class="kpi" style="--c:var(--y)"><b>${d30.length}</b><span>offres ces 30 derniers jours (${d30.filter(o=>o.ct==='alt').length} alternance, ${d30.filter(o=>o.ct!=='alt').length} CDI/CDD)</span></div>
+ <div class="kpi" style="--c:var(--o)"><b>${lastSeen?offers.filter(isNew).length:offers.length}</b><span>nouvelles depuis ta dernière visite</span></div>
+ <div class="kpi" style="--c:var(--b)"><b>${new Set(ent.map(o=>ekey(o.e))).size}</b><span>entreprises qui recrutent en direct</span></div>
+ <div class="kpi" style="--c:var(--p)"><b>${offers.length?Math.round(ecoN/offers.length*100):0} %</b><span>des offres publiées par des écoles concurrentes</span></div></div>
+ <div class="grid2">
+ <section class="panel"><h3>Alertes</h3><div class="rows" style="gap:10px">
+ ${cliVia.length?cliVia.map(g=>`<div class="alert">⚠ Partenaire Skilzh passé par une école concurrente : <button class="link" data-f="${esc(g.k)}">${esc(g.e)}</button> (${esc(g.via.map(o=>ECONAME(o.e)).join(', '))})</div>`).join(''):''}
+ ${cliRec.length?cliRec.map(g=>`<div class="alert ok">Partenaire qui recrute en ce moment : <button class="link" data-f="${esc(g.k)}">${esc(g.e)}</button> – ${g.offres.length+g.via.length} offre(s), à relancer</div>`).join(''):''}
+ ${!clients.length?'<div class="alert">Importe le fichier clients (onglet Fichier clients) pour être alerté quand un partenaire recrute ou passe par une autre école.</div>':(!cliRec.length&&!cliVia.length?'<div class="alert ok">Aucun partenaire du fichier clients ne recrute en ce moment dans les offres suivies.</div>':'')}
+ </div></section>
+ <section class="panel"><h3>Prospects prioritaires</h3><table><thead><tr><th>Score</th><th>Entreprise</th><th>Ville</th><th>Contact</th></tr></thead><tbody>
+ ${top.map(g=>`<tr><td><span class="score" style="--sc:${scCol(g.score)}">${g.score}</span></td><td><button class="link" data-f="${esc(g.k)}">${esc(g.e)}</button></td><td>${esc([...g.villes].join(', '))}</td><td>${ctCell(g.k,g.e)}</td></tr>`).join('')||'<tr><td colspan="4">Aucun prospect.</td></tr>'}</tbody></table></section>
+ </div>
+ <div class="grid3">
+ <section class="panel"><h3>Offres par domaine Skilzh</h3>${bars(dom)}</section>
+ <section class="panel"><h3>Offres par ville</h3>${bars(vil,'#2d4fc7')}</section>
+ <section class="panel"><h3>Offres par mois de publication</h3>${bars(months,'#f5c400')}<p class="note" style="margin-top:8px">Selon la date de publication indiquée par les sites.</p></section>
+ <section class="panel"><h3>Écoles concurrentes les plus actives</h3>${bars(conc,'#e6177a')}</section>
+ <section class="panel"><h3>Avancement de la prospection</h3>${bars(funnel)}</section>
+ <section class="panel"><h3>Pistes à creuser</h3>${bars(Object.entries(PTYPE).map(([k,[l,c]])=>[l,pistes.filter(p=>p.type===k).length,c]))}<p class="note" style="margin-top:8px">Entreprises qui recrutent sans offre d'alternance, ou qui s'installent.</p></section>
+ </div>`;
+};
+V.off=()=>{
+ const L=filteredOffers();
+ const villes=[...new Set(offers.map(o=>o.v))].sort((a,b)=>a.localeCompare(b,'fr'));
+ const cnt=k=>offers.filter(o=>!k||o.ct===k).length;
+ return `<div class="seg" role="tablist" aria-label="Type de contrat">${[['','Tous les contrats'],['alt','Alternance'],['cdi','CDI'],['cdd','CDD']].map(([k,l])=>`<button class="segb" role="tab" data-c="${k}" aria-selected="${filt.c===k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>
+ <p class="note">${filt.c==='cdi'||filt.c==='cdd'?'Une entreprise qui recrute en CDI ou en CDD sur un métier Skilzh se développe : c\'est le bon moment pour lui proposer un alternant. Les agences d\'intérim et cabinets qui ne nomment pas l\'employeur sont écartés.':filt.c==='alt'?'Offres d\'alternance publiées par les entreprises et par les écoles concurrentes.':'Toutes les offres suivies : alternance, CDI et CDD.'}</p>
+ ${filt.c==='alt'?(()=>{const A=offers.filter(o=>o.ct==='alt');return `<div class="seg seg2" role="tablist" aria-label="Annonceur">${[['','Toutes les offres d\'alternance',A.length],['ent','Entreprises',A.filter(o=>!o.eco).length],['eco','Écoles et organismes',A.filter(o=>o.eco).length]].map(([k,l,n])=>`<button class="segb" role="tab" data-t="${k}" aria-selected="${filt.t===k}">${l} <b>${n}</b></button>`).join('')}</div>`})():''}
+ <div class="tools">
+ <label>Recherche<input id="q" type="search" value="${esc(filt.q)}" placeholder="Poste, entreprise, ville…"></label>
+ <label>Ville<select id="fV"><option value="">Tout le Finistère</option>${villes.map(v=>`<option${filt.v===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
+ <label>Domaine<select id="fP"><option value="">Tous les domaines</option>${[...POLES,OTH].map(p=>`<option value="${p.k}"${filt.p===p.k?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>
+ <label>Annonceur<select id="fT"><option value="">Tous</option><option value="ent"${filt.t==='ent'?' selected':''}>Entreprises</option><option value="eco"${filt.t==='eco'?' selected':''}>Écoles concurrentes</option></select></label>
+ <label>Publiée<select id="fD"><option value="">Toutes dates</option>${[7,30,60].map(n=>`<option value="${n}"${+filt.d===n?' selected':''}>${n} derniers jours</option>`).join('')}</select></label>
+ <label class="chk"><input id="fN" type="checkbox"${filt.n?' checked':''}> Nouvelles seulement</label>
+ <button class="btn" id="copy">Copier pour un tableur</button></div>
+ <p class="note">${L.length} offre(s) affichée(s). « Voir l'annonce » ouvre l'offre sur le site d'origine ; « Voir sur … » ouvre la page de résultats du site quand l'annonce n'avait pas de lien propre. Une date précédée de « ≈ » est estimée.</p>
+ ${(()=>{if(!L.length)return '<div class="empty">Aucune offre ne correspond à ces filtres.</div>';
+  if(filt.c!=='alt')return `<div class="list">${L.map(card).join('')}</div>`;
+  const E=L.filter(o=>!o.eco),S=L.filter(o=>o.eco);
+  const sec=(id,title,sub,arr,col)=>`<section class="grp" id="${id}"><div class="grph" style="--gc:${col}"><h2>${title} <span>${arr.length}</span></h2><p class="note">${sub}</p></div><div class="list">${arr.length?arr.map(card).join(''):'<div class="empty">Aucune offre ici avec ces filtres.</div>'}</div></section>`;
+  return (filt.t!=='eco'?sec('alt-ent','Offres des entreprises','L\'entreprise recrute elle-même son alternant : à contacter en priorité pour lui proposer un étudiant Skilzh.',E,'#1f9d55'):'')
+   +(filt.t!=='ent'?sec('alt-eco','Offres des écoles et organismes de formation','Annonces publiées par des écoles concurrentes pour le compte d\'entreprises partenaires. Identifie l\'entreprise d\'accueil dans l\'onglet Concurrence.',S,'#8a8a93'):'');})()}`;
+};
+function filteredOffers(){
+ const q=norm(filt.q.trim());
+ return offers.filter(o=>(!q||norm(o.t+' '+o.e+' '+o.v).includes(q))&&(!filt.v||o.v===filt.v)&&(!filt.p||o.p.k===filt.p)&&(!filt.t||(filt.t==='eco')===o.eco)&&(!filt.d||age(o.d)<=+filt.d)&&(!filt.n||isNew(o))&&(!filt.c||o.ct===filt.c))
+  .sort((a,b)=>(b.add||'').localeCompare(a.add||'')||b.d.localeCompare(a.d));
+}
+const LIST=/hellowork\.com\/fr-fr\/alternance\/|indeed\.com\/(q-|jobs\?|[^/]*-Emplois)|job-search|stage\.fr\/jobs\/\?|meteojob\.com\/[^/]*Emploi|\/pages\/emploi|bretagne-alternance\.com\/?$/i;
+function card(o){
+ const u=safeUrl(o.url),c=(cibles[o.id]&&cibles[o.id].e)||o.cible,ek=o.eco?(c?ekey(c):''):ekey(o.e);
+ return `<article class="off" style="--pc:${o.p.c}"><div><h4>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t)}</h4>
+ <div class="meta">${ek?`<b><button class="link" data-f="${esc(ek)}">${esc(o.eco?c:o.e)}</button></b>`:''}${o.eco?`<span>via ${esc(o.e)}</span>`:''}<span>${esc(o.v)}</span>${o.dur?`<span>${esc(o.dur)}</span>`:''}<span>source : ${esc(o.src)}</span></div></div>
+ <div class="side"><div class="pub"><span>Publiée le</span><b>${o.ap?'≈ ':''}${fdate(o.d)}</b>${age(o.d)<999?`<span class="note">${age(o.d)===0?'aujourd\'hui':age(o.d)===1?'hier':'il y a '+age(o.d)+' jours'}</span>`:''}</div>
+ ${u?`<a class="btn sm voir" href="${esc(u)}" target="_blank" rel="noopener">${LIST.test(u)?'Voir sur '+esc(o.src)+' ↗':'Voir l\'annonce ↗'}</a>`:'<span class="note">Lien non disponible</span>'}</div>
+ <div class="tags">${isNew(o)?'<span class="tag new">Nouvelle</span>':''}<span class="tag" style="--pc:${CT[o.ct][1]};font-weight:600">${CT[o.ct][0]}</span><span class="tag">${esc(o.p.n)}</span>${o.eco?'<span class="tag eco">Annonce d\'école concurrente</span>':'<span class="tag" style="--pc:#1f9d55">Entreprise en direct</span>'}${(!o.eco&&isClient(o.e))||(c&&isClient(c))?'<span class="tag cli">Client Skilzh</span>':''}${age(o.d)>60?'<span class="tag old">À vérifier</span>':''}</div></article>`;
+}
+V.ent=()=>{
+ const A=companies();const has=g=>{const s=suivi[g.k]||{};const c=clientOf(g.e);return !!(s.contact||s.tel||s.email||(c&&(c.c1||c.t1||c.m1)))};const G=A.filter(g=>(!efilt.hot||g.score>=70)&&(!efilt.ct||has(g)));
+ return `<div class="tools" style="margin-bottom:8px"><label class="chk"><input type="checkbox" id="eHot"${efilt.hot?' checked':''}> Pistes chaudes seulement (score ≥ 70)</label><label class="chk"><input type="checkbox" id="eCt"${efilt.ct?' checked':''}> Avec coordonnées</label></div>
+ <p class="note">${G.length} entreprises : celles qui publient en direct, celles identifiées derrière les annonces d'écoles, et les pistes. Clique sur un nom pour ouvrir sa fiche (contacts, score, argumentaire). Le score sur 100 classe les priorités de prospection.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Score</th><th>Entreprise</th><th>Villes</th><th>Domaines</th><th class="n">Offres</th><th>Contact</th><th>Dernier signal</th><th>Statut</th><th>Tournée</th></tr></thead><tbody>
+ ${G.map(g=>`<tr><td><span class="score" style="--sc:${scCol(g.score)}">${g.score}</span></td><td><button class="link" data-f="${esc(g.k)}">${esc(g.e)}</button>${g.cli?' <span class="tag cli">Client</span>':''}${g.pistes.length&&!g.offres.length&&!g.via.length?' <span class="tag eco">Piste</span>':''}</td><td>${esc([...g.villes].join(', '))}</td><td>${esc([...g.poles].map(k=>(POLES.find(p=>p.k===k)||OTH).n).join(', '))}</td><td class="n">${g.n}</td><td>${ctCell(g.k,g.e)}</td><td>${fdate(g.d)}</td>
+ <td><select class="st" data-k="${esc(g.k)}" data-e="${esc(g.e)}" ${db?'':'disabled'}>${STAT.map(([v,l])=>`<option value="${v}"${g.st===v?' selected':''}>${l}</option>`).join('')}</select></td>
+ <td><button class="btn sm tg" data-k="${esc(g.k)}">${tour.includes(g.k)?'Retirer':'Ajouter'}</button></td></tr>`).join('')}</tbody></table></div>`;
+};
+function ctCell(k,e){let s=suivi[k]||{};if(!(s.contact||s.tel||s.email)&&e){const c=clientOf(e);if(c&&(c.c1||c.t1||c.m1||c.tel))s={contact:[c.c1,c.f1].filter(Boolean).join(' – '),tel:c.t1||c.tel,email:c.m1}}if(!(s.contact||s.tel||s.email))return '<span class="note">À trouver</span>';const tel=String(s.tel||'').replace(/[^0-9+]/g,'');return `${s.contact?`<div>${esc(s.contact)}</div>`:''}${s.tel?`<div><a href="tel:${esc(tel)}">${esc(s.tel)}</a></div>`:''}${s.email?`<div>${esc(s.email)}</div>`:''}`}
+V.conc=()=>{
+ const E=offers.filter(o=>o.eco);const m=new Map();
+ for(const o of E){const n=ECONAME(o.e);if(!m.has(n))m.set(n,{n,o:[],v:new Set(),p:new Set(),d:''});const g=m.get(n);g.o.push(o);g.v.add(o.v);g.p.add(o.p.n);if(o.d>g.d)g.d=o.d}
+ const S=[...m.values()].sort((a,b)=>b.o.length-a.o.length);
+ const ident=E.filter(o=>(cibles[o.id]&&cibles[o.id].e)||o.cible).length;
+ return `<div class="kpis"><div class="kpi" style="--c:var(--p)"><b>${E.length}</b><span>offres publiées par des écoles</span></div><div class="kpi" style="--c:var(--o)"><b>${S.length}</b><span>écoles ou organismes actifs</span></div><div class="kpi" style="--c:var(--b)"><b>${E.filter(o=>o.p.k!=='aut').length}</b><span>sur des métiers des formations Skilzh</span></div><div class="kpi" style="--c:var(--g)"><b>${ident}</b><span>entreprises identifiées derrière ces annonces</span></div></div>
+ <section class="panel"><h3>Qui démarche le Finistère ?</h3><div class="scroll"><table class="stack"><thead><tr><th>École / organisme</th><th class="n">Offres</th><th class="n">Part</th><th>Villes</th><th>Domaines visés</th><th>Dernière</th></tr></thead><tbody>
+ ${S.map(g=>`<tr><td><b>${esc(g.n)}</b></td><td class="n">${g.o.length}</td><td class="n">${Math.round(g.o.length/Math.max(1,E.length)*100)} %</td><td>${esc([...g.v].join(', '))}</td><td>${esc([...g.p].join(', '))}</td><td>${fdate(g.d)}</td></tr>`).join('')}</tbody></table></div></section>
+ <section class="panel"><h3>Identifier l'entreprise derrière chaque annonce</h3><p class="note" style="margin-bottom:10px">Les écoles cachent le nom de l'entreprise. Ouvre l'annonce, repère l'entreprise (description, adresse, secteur), puis saisis-la ici : elle rejoint l'onglet Entreprises comme prospect, et une alerte se déclenche si c'est un client Skilzh. La veille automatique essaie aussi de les identifier.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Annonce</th><th>École</th><th>Ville</th><th>Date</th><th>Entreprise identifiée</th></tr></thead><tbody>
+ ${E.sort((a,b)=>(a.p.k==='aut')-(b.p.k==='aut')||b.d.localeCompare(a.d)).map(o=>{const u=safeUrl(o.url);const c=(cibles[o.id]&&cibles[o.id].e)||o.cible||'';return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t)}<div class="note">${esc(o.p.n)}</div></td><td>${esc(ECONAME(o.e))}</td><td>${esc(o.v)}</td><td>${fdate(o.d)}</td><td><input class="ci" data-id="${esc(o.id)}" value="${esc(c)}" placeholder="Nom de l'entreprise" ${db?'':'disabled'}></td></tr>`}).join('')}</tbody></table></div></section>`;
+};
+V.pis=()=>{
+ const P=[...pistes].sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+ return `<p class="note">Signaux d'entreprises qui n'ont pas (encore) publié d'offre d'alternance : elles recrutent en CDI/CDD sur des métiers Skilzh, s'installent dans le Finistère ou annoncent des embauches. Ce sont des prospects avant les écoles concurrentes. La veille automatique en ajoute chaque semaine.</p>
+ <div class="list">${P.length?P.map(p=>{const u=safeUrl(p.url),[l,c]=PTYPE[p.type]||['Signal','#8a8a93'],k=ekey(p.e);return `<article class="off" style="--pc:${c}"><div><h4><button class="link" data-f="${esc(k)}" style="color:inherit;text-decoration:none">${esc(p.e)}</button></h4><div class="meta"><span>${esc(p.t)}</span><span>${esc(p.v)}</span>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">source : ${esc(p.src||'lien')}</a>`:''}</div>${p.info?`<p class="note" style="margin-top:4px">${esc(p.info)}</p>`:''}</div><div class="side">${p.d?(p.ap?'≈ ':'')+fdate(p.d):''}</div><div class="tags"><span class="tag" style="--pc:${c}">${esc(l)}</span>${isClient(p.e)?'<span class="tag cli">Client Skilzh</span>':''}${(suivi[k]||{}).statut?`<span class="tag eco">${esc(statL(suivi[k].statut))}</span>`:`<button class="btn sm add" data-k="${esc(k)}" data-e="${esc(p.e)}" data-v="${esc(p.v)}" ${db?'':'disabled'}>Ajouter à « À contacter »</button>`}<button class="btn sm tg" data-k="${esc(k)}">${tour.includes(k)?'Retirer de la tournée':'Ajouter à la tournée'}</button></div></article>`}).join(''):'<div class="empty">Aucune piste pour le moment.</div>'}</div>`;
+};
+function tourPlan(){
+ const G=new Map(companies().map(g=>[g.k,g]));
+ const stops=[],nogeo=[];
+ for(const k of tour){const g=G.get(k);if(!g)continue;const v=[...g.villes].find(x=>geo(x));if(v)stops.push({g,v,ll:geo(v)});else nogeo.push(g)}
+ let cur=CAMPUS[depart].ll;const rest=[...stops],ord=[];let tot=0;
+ while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const d=km(cur,s.ll);if(d<bd){bd=d;bi=i}});const s=rest.splice(bi,1)[0];s.leg=road(bd);tot+=s.leg;ord.push(s);cur=s.ll}
+ const back=ord.length?road(km(cur,CAMPUS[depart].ll)):0;
+ return {ord,nogeo,tot:tot+back,back};
+}
+function gmaps(ord){
+ const o=CAMPUS[depart].q+' '+depart,pts=ord.map(s=>`${s.g.e}, ${s.v}`),urls=[];
+ for(let i=0;i<pts.length;i+=8){const seg=pts.slice(i,i+8);const org=i===0?o:pts[i-1];const last=i+8>=pts.length;const dest=last?o:seg[seg.length-1];const wps=last?seg:seg.slice(0,-1);
+  urls.push('https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(org)+'&destination='+encodeURIComponent(dest)+(wps.length?'&waypoints='+encodeURIComponent(wps.join('|')):''))}
+ return urls;
+}
+V.tour=()=>{
+ const P=tourPlan();
+ return `<div class="tools"><label style="flex:0 1 220px">Départ et retour<select id="dep">${Object.keys(CAMPUS).map(c=>`<option${c===depart?' selected':''}>Campus Skilzh ${c}</option>`).join('')}</select></label>
+ <button class="btn" id="tcopy" ${P.ord.length?'':'disabled'}>Copier la feuille de route</button><button class="btn" id="tclear" ${tour.length?'':'disabled'}>Vider la tournée</button></div>
+ ${P.ord.length?`<div class="grid2"><div class="fig" id="map"><svg aria-label="Plan schématique de la tournée"></svg></div>
+ <section class="panel"><h3>${P.ord.length} étape(s) · ≈ ${P.tot} km aller-retour</h3><ol class="legs">${P.ord.map(s=>`<li><button class="link" data-f="${esc(s.g.k)}">${esc(s.g.e)}</button> – ${esc(s.v)} <span class="note">(+≈ ${s.leg} km)</span></li>`).join('')}<li>Retour au campus de ${esc(depart)} <span class="note">(+≈ ${P.back} km)</span></li></ol>
+ <div class="lk" style="margin-top:14px">${gmaps(P.ord).map((u,i,a)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Ouvrir l'itinéraire dans Google Maps${a.length>1?` (partie ${i+1})`:''}</a>`).join('')}</div>
+ <p class="note" style="margin-top:10px">Ordre calculé au plus proche voisin. Distances routières estimées (vol d'oiseau × 1,3) ; Google Maps donne le trajet exact.</p></section></div>`:'<div class="empty">Ajoute des entreprises à la tournée depuis l\'onglet Entreprises, Pistes ou une fiche entreprise.</div>'}
+ ${P.nogeo.length?`<p class="note">Sans localisation connue (ajoute l'adresse dans leur fiche) : ${P.nogeo.map(g=>esc(g.e)).join(', ')}.</p>`:''}`;
+};
+function drawMap(){
+ const box=$('#map');if(!box)return;const s=box.querySelector('svg');const P=tourPlan();
+ const W=box.clientWidth,H=box.clientHeight,pad=34;const lo=[-4.85,-3.45],la=[47.72,48.78];
+ const kx=Math.cos(48.2*Math.PI/180),sx=(W-2*pad)/((lo[1]-lo[0])*kx),sy=(H-2*pad)/(la[1]-la[0]),sc=Math.min(sx,sy);
+ const ox=(W-(lo[1]-lo[0])*kx*sc)/2,oy=(H-(la[1]-la[0])*sc)/2;
+ const pt=ll=>[ox+(ll[1]-lo[0])*kx*sc,oy+(la[1]-ll[0])*sc];
+ const ref=['Brest','Quimper','Morlaix','Concarneau','Quimperlé','Landerneau','Châteaulin','Douarnenez','Carhaix','Crozon','Roscoff','Pont-l\'Abbé'];
+ let h=`<rect x="0" y="0" width="${W}" height="${H}" fill="none"/>`;
+ for(const r of ref){const ll=geo(r);if(!ll)continue;const [x,y]=pt(ll);h+=`<circle cx="${x}" cy="${y}" r="2.5" fill="var(--mut)" opacity=".5"/>`+(W>480?`<text x="${x+5}" y="${y-5}" font-size="11" fill="var(--mut)" opacity=".8">${esc(r)}</text>`:'')}
+ const c=pt(CAMPUS[depart].ll);const path=[c,...P.ord.map(s=>pt(s.ll)),c];
+ h+=`<polyline points="${path.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--b)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+ for(const k in CAMPUS){const [x,y]=pt(CAMPUS[k].ll);h+=`<rect x="${x-7}" y="${y-7}" width="14" height="14" rx="3" fill="${k===depart?'#0d0d0f':'var(--mut)'}" stroke="#f5c400" stroke-width="2"/><text x="${x+11}" y="${y+16}" font-size="12" font-weight="700" fill="var(--ink)">Skilzh ${k}</text>`}
+ P.ord.forEach((st,i)=>{const [x,y]=pt(st.ll);const dx=(i%3)*3;h+=`<circle cx="${x+dx}" cy="${y-dx}" r="11" fill="var(--o)" stroke="var(--card)" stroke-width="2"/><text x="${x+dx}" y="${y-dx+4}" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">${i+1}</text>`});
+ h+=`<text x="12" y="${H-12}" font-size="11" fill="var(--mut)">Plan schématique du Finistère – positions par commune</text>`;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=h;
+}
+V.cli=()=>{
+ const withC=clients.filter(c=>c.c1||c.m1||c.t1).length;
+ const q=norm(cliQ.trim());const L=q?clients.filter(c=>norm([c.n,c.v,c.sect,c.c1].join(' ')).includes(q)).slice(0,50):[];
+ return `<section class="panel"><h3>Fichier clients Skilzh</h3>
+ <div class="kpis" style="margin-bottom:12px"><div class="kpi" style="--c:var(--g)"><b>${clients.length}</b><span>entreprises dans le fichier</span></div><div class="kpi" style="--c:var(--b)"><b>${withC}</b><span>avec un contact nommé</span></div><div class="kpi" style="--c:var(--o)"><b>${companies().filter(g=>g.cli&&(g.offres.length||g.via.length)).length}</b><span>clients qui recrutent en ce moment</span></div><div class="kpi" style="--c:var(--y)"><b>${cliMaj?fdate(cliMaj):'–'}</b><span>dernier import</span></div></div>
+ <p class="note" style="margin-bottom:10px">Importe ici le fichier clients Excel (.xlsx), tel quel : l'application repère les colonnes Société, Ville, Contact n°1, Fonction, Tél et Adresse mail. <b>Quand le fichier Excel est modifié, il suffit de l'importer à nouveau</b> : la nouvelle version remplace l'ancienne pour toute l'équipe. L'application ne modifie jamais le fichier Excel.</p>
+ <div class="tools" style="margin-bottom:6px"><label>Importer le fichier clients (.xlsx ou .csv)<input type="file" id="cf" accept=".xlsx,.xls,.csv,.txt" ${db?'':'disabled'}></label></div>
+ <p class="note" id="cmsg"></p></section>
+ <section class="panel"><h3>Rechercher dans le fichier clients</h3><input id="cq" type="search" value="${esc(cliQ)}" placeholder="Nom, ville, secteur ou contact…">
+ ${q?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Société</th><th>Ville</th><th>Secteur</th><th>Contact</th><th>Coordonnées</th><th>Alternance</th></tr></thead><tbody>${L.map(c=>`<tr><td><b>${esc(c.n)}</b></td><td>${esc(c.v||'')}</td><td>${esc(c.sect||'')}</td><td>${esc(c.c1||'')}${c.f1?`<div class="note">${esc(c.f1)}</div>`:''}</td><td>${esc(c.t1||c.tel||'')}${c.m1?`<div>${esc(c.m1)}</div>`:''}</td><td>${esc(c.alt||'')}</td></tr>`).join('')||'<tr><td colspan="6">Aucun résultat.</td></tr>'}</tbody></table></div>`:''}</section>
+ <section class="panel"><h3>Signature des messages d'approche</h3><textarea id="sig" style="min-height:80px">${esc(sig)}</textarea><p class="note">Utilisée dans les argumentaires des fiches entreprises. Enregistrée sur cet appareil.</p></section>`;
+};
+
+/* ---------- fiche entreprise ---------- */
+function fiche(k){
+ const g=companies().find(x=>x.k===k);if(!g)return;
+ const s=suivi[k]||{};const ps=[...g.poles].map(p=>POLES.find(x=>x.k===p)).filter(Boolean);
+ const forms=[...new Set(ps.flatMap(p=>p.f))];
+ const all=[...g.offres,...g.via];const o=all[0];const poste=o?o.t:(g.pistes[0]?g.pistes[0].t:'');
+ const ville=[...g.villes][0]||'';
+ const fl=forms.length?forms.map(f=>`• ${FDESC[f]||f}`).join('\n'):'• nos 18 formations, du BTS au Mastère, en commerce, communication, RH, gestion et banque-assurance';
+ const mail=`Objet : ${o?`Votre recrutement en alternance – ${poste}`:`Recruter un alternant à ${ville||'votre agence'}`}\n\nBonjour${(()=>{const c=clientOf(g.e);const nm=(s.contact||(c&&c.c1)||'').split(/[(·–]/)[0].trim();return nm?' '+nm:''})()},\n\n${o?`J'ai vu que ${g.e} recherche un(e) alternant(e) « ${poste} »${ville?' à '+ville:''}.`:`${g.e} se développe${ville?' à '+ville:''} et je pense qu'un(e) alternant(e) pourrait vous y aider.`} Je suis chargé des relations entreprises de Skilzh, l'école de l'alternance à Quimper et à Brest.\n\nNous formons des étudiants qui correspondent à ce besoin :\n${fl}\n\nSkilzh, c'est 600 étudiants, 18 formations reconnues par l'État, 2 100 entreprises partenaires, et 85 % de nos diplômés en emploi.\n\nSeriez-vous disponible pour un échange de 15 minutes cette semaine ? Je peux vous présenter des profils d'étudiants adaptés à votre poste.\n\nBien cordialement,\n${sig}`;
+ const tel=`Bonjour, ${sig.split('\n')[0]}, de l'école Skilzh à ${depart}. ${o?`J'ai vu votre annonce d'alternance pour un poste de ${poste}.`:`Je sais que ${g.e} se développe dans le secteur.`} Nous avons des étudiants en ${forms.slice(0,2).join(' et ')||'alternance'} qui cherchent une entreprise. Qui s'occupe des recrutements d'alternants chez vous ? Je peux vous envoyer deux ou trois profils dès cette semaine.`;
+ const q=encodeURIComponent(g.e+' '+ville);
+ $('#fiche').innerHTML=`<div class="fh"><div><h2>${esc(g.e)}</h2><div style="color:#b9b9c2;font-size:14px">${esc([...g.villes].join(', '))}${g.cli?' · Client Skilzh':''}</div></div><button class="btn sm" id="fx" aria-label="Fermer">Fermer</button></div>
+ <div class="fb">
+ <section class="panel"><div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><span class="score" style="--sc:${scCol(g.score)};height:44px;min-width:56px;font-size:20px">${g.score}</span><div><b>Score de priorité sur 100</b><div class="note">${g.near?`Campus le plus proche : ${esc(g.near.c)} (≈ ${g.near.d} km)`:'Localisation inconnue'}</div></div></div>
+ <div class="rows">${g.parts.map(([l,v,m])=>`<div class="row" style="grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.2em"><span class="l">${esc(l)}</span><span class="tr"><span class="fl" style="width:${v/m*100}%;--c:${scCol(g.score)}"></span></span><span class="v">${v}/${m}</span></div>`).join('')}</div></section>
+ ${(()=>{const c=clientOf(g.e);return c?`<section class="panel" style="border-left:5px solid var(--g)"><h3>Déjà client Skilzh</h3><div class="rows" style="gap:4px;font-size:15px">${c.c1?`<div><b>${esc(c.c1)}</b>${c.f1?' – '+esc(c.f1):''}</div>`:''}${c.t1||c.tel?`<div>Tél : ${esc(c.t1||c.tel)}</div>`:''}${c.m1?`<div>E-mail : ${esc(c.m1)}</div>`:''}${c.sect?`<div class="note">${esc(c.sect)}${c.eff?' · '+esc(c.eff)+' salariés':''}</div>`:''}${c.alt?`<div class="note">Alternance : ${esc(c.alt)}</div>`:''}${c.rel?`<div class="note">À relancer le : ${esc(c.rel)}</div>`:''}<div class="note">Source : fichier clients (${esc(c.n)}${c.v?', '+esc(c.v):''}).</div></div></section>`:''})()}
+ <section class="panel"><h3>Suivi et contacts</h3><div class="f">
+ <label>Statut<select data-s="statut">${STAT.map(([v,l])=>`<option value="${v}"${(s.statut||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Effectif<input data-s="effectif" value="${esc(s.effectif||'')}" placeholder="ex. 20-49 salariés"></label>
+ <label>Contact (nom, fonction)<input data-s="contact" value="${esc(s.contact||'')}"></label>
+ <label>Téléphone<input data-s="tel" value="${esc(s.tel||'')}" inputmode="tel"></label>
+ <label>E-mail<input data-s="email" value="${esc(s.email||'')}" inputmode="email"></label>
+ <label>Site web<input data-s="site" value="${esc(s.site||'')}"></label>
+ <label class="w">Adresse<input data-s="adresse" value="${esc(s.adresse||'')}"></label>
+ <label class="w">Note<textarea data-s="note" style="min-height:80px">${esc(s.note||'')}</textarea></label></div>
+ ${s.src?`<p class="note" style="margin-top:6px">Coordonnées publiques trouvées : ${safeUrl(s.src)?`<a href="${esc(s.src)}" target="_blank" rel="noopener">source</a>`:esc(s.src)}${s.srcDate?' ('+esc(s.srcDate)+')':''}. À vérifier avant appel.</p>`:''}<p class="note" style="margin-top:6px">${s.par?esc(s.par):'Partagé avec l\'équipe.'}${db?'':' Lecture seule.'}</p>
+ <div class="lk" style="margin-top:10px"><a href="https://annuaire-entreprises.data.gouv.fr/rechercher?terme=${q}" target="_blank" rel="noopener">Annuaire des entreprises (SIRET, effectif, dirigeants)</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.linkedin.com/search/results/companies/?keywords=${encodeURIComponent(g.e)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.google.com/search?q=${q}+recrutement+alternance" target="_blank" rel="noopener">Recherche web</a></div>
+ <div class="tools" style="margin-top:12px"><button class="btn tg" data-k="${esc(k)}">${tour.includes(k)?'Retirer de la tournée':'Ajouter à la tournée'}</button></div></section>
+ <section class="panel"><h3>Formations Skilzh à proposer</h3>${forms.length?`<ul style="margin:0;padding-left:1.2em">${forms.map(f=>`<li>${esc(FDESC[f]||f)}</li>`).join('')}</ul>`:'<p class="note">Métier hors formations Skilzh : à proposer pour d\'autres postes (accueil, gestion, commercial).</p>'}</section>
+ <section class="panel"><h3>Message d'approche (e-mail)</h3><pre class="msg">${esc(mail)}</pre><div class="tools" style="margin-top:10px"><button class="btn cp" data-t="m">Copier l'e-mail</button>${s.email?`<span class="note">Adresse : ${esc(s.email)}</span>`:''}</div></section>
+ <section class="panel"><h3>Accroche téléphonique</h3><pre class="msg">${esc(tel)}</pre><div class="tools" style="margin-top:10px"><button class="btn cp" data-t="t">Copier l'accroche</button></div></section>
+ <section class="panel"><h3>Signaux (${all.length+g.pistes.length})</h3><div class="list">${all.map(o=>{const u=safeUrl(o.url);return `<div style="font-size:15px">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t)} <span class="note">– ${esc(o.v)}, ${o.ap?'≈ ':''}${fdate(o.d)}${o.eco?', via '+esc(o.e):''}</span></div>`}).join('')}${g.pistes.map(p=>{const u=safeUrl(p.url);return `<div style="font-size:15px">${esc((PTYPE[p.type]||['Signal'])[0])} : ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.t)}</a>`:esc(p.t)} <span class="note">– ${esc(p.v)}${p.d?', '+fdate(p.d):''}</span></div>`}).join('')}</div></section>
+ </div>`;
+ $('#fiche').dataset.k=k;$('#fiche').dataset.e=g.e;$('#fiche').dataset.v=ville;
+ $('#fiche')._msg={m:mail,t:tel};
+ $('#fiche').classList.add('on');$('#ov').classList.add('on');$('#fiche').setAttribute('aria-hidden','false');$('#fx').focus();
+}
+function closeFiche(){$('#fiche').classList.remove('on');$('#ov').classList.remove('on');$('#fiche').setAttribute('aria-hidden','true')}
+
+/* ---------- écriture ---------- */
+let who='';
+async function saveSuivi(k,e,patch,v){
+ if(!db)return;
+ try{const cur=suivi[k]||{};const doc={...cur,...patch,entreprise:e,par:`Modifié${who?' par '+who:''} le ${new Date().toLocaleDateString('fr-FR')}`};if(v&&!doc.ville)doc.ville=v;suivi[k]=doc;await db.doc('suivi/'+k).set(doc)}
+ catch(x){$('#info').textContent='Enregistrement impossible : vérifie ta connexion puis réessaie.'}
+}
+async function saveCible(id,e){
+ if(!db)return;try{if(e.trim()){const d={e:e.trim(),par:who||''};cibles[id]=d;await db.doc('cibles/'+id).set(d)}else{delete cibles[id];await db.doc('cibles/'+id).delete()}}catch(x){$('#info').textContent='Enregistrement impossible : vérifie ta connexion puis réessaie.'}
+}
+function loadXLSX(){return new Promise((ok,ko)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=ko;document.head.appendChild(sc)})}
+function rowsToClients(rows){
+ let h=-1;for(let i=0;i<Math.min(rows.length,15);i++){if((rows[i]||[]).some(x=>/^soci[ée]t[ée]$|^entreprise$|^raison sociale$/i.test(String(x??'').trim()))){h=i;break}}
+ if(h<0)return null;
+ const H=rows[h].map(x=>norm(String(x??'').trim()));const find=(re,from=0)=>{for(let i=from;i<H.length;i++)if(re.test(H[i]))return i;return -1};
+ const iN=find(/^societe$|^entreprise$|^raison sociale$/),iV=find(/^ville$/),iCP=find(/^code postal$/),iS=find(/^secteur/),iT=find(/^tel/),iE=find(/^effectif/),iC1=find(/^contact n.?1|^contact$/),iA=find(/^alternance$/),iR=find(/^a relancer/);
+ const iF1=iC1>=0?find(/^fonction/,iC1):-1,iT1=iC1>=0?find(/^tel/,iC1):-1,iM1=iC1>=0?find(/mail/,iC1):-1;
+ const g=(r,i,n)=>i<0?'':String(r[i]??'').replace(/\s+/g,' ').trim().slice(0,n);
+ const out=[],seen=new Set();
+ for(const r of rows.slice(h+1)){if(!r)continue;const n=g(r,iN,120);if(!n)continue;const d={n,v:g(r,iV,60),cp:g(r,iCP,10),sect:g(r,iS,80),tel:g(r,iT,30),eff:g(r,iE,30),c1:g(r,iC1,80),f1:g(r,iF1,80),t1:g(r,iT1,30),m1:g(r,iM1,100),alt:g(r,iA,20),rel:g(r,iR,30)};for(const k in d)if(!d[k])delete d[k];out.push(d)}
+ return out;
+}
+async function importClients(file){
+ const msg=$('#cmsg');msg.textContent='Lecture du fichier…';
+ try{
+  let list;
+  if(/\.xlsx?$/i.test(file.name)){const X=await loadXLSX();const wb=X.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const rows=X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});list=rowsToClients(rows)}
+  else{const txt=await file.text();const rows=txt.split(/\r?\n/).map(l=>l.split(/;|\t/));list=rowsToClients(rows)||parseClients(txt)}
+  if(!list||!list.length){msg.textContent='Aucune colonne « Société » trouvée dans ce fichier.';return}
+  msg.textContent=`${list.length} entreprises lues, enregistrement…`;
+  const size=350,n=Math.ceil(list.length/size),stamp=iso(new Date());
+  for(let i=0;i<n;i++)await db.doc('clients/p'+String(i).padStart(2,'0')).set({lignes:list.slice(i*size,(i+1)*size),maj:stamp,part:i,parts:n});
+  for(const d of cliDocs){const m=/^p(\d+)$/.exec(d);if(m&&+m[1]>=n)await db.doc('clients/'+d).delete()}
+  if(cliDocs.includes('liste'))await db.doc('clients/liste').delete();
+  msg.textContent=`Fichier importé : ${list.length} entreprises. Les alertes et fiches sont à jour pour toute l'équipe.`;
+ }catch(x){msg.textContent='Import impossible : vérifie que tu as un accès en modification à la page, puis réessaie.'}
+}
+function parseClients(txt){const out=[],seen=new Set();for(const line of txt.split(/\r?\n/)){const p=line.split(/[;\t]|,(?=[^,]*$)/).map(x=>x.trim().replace(/^"|"$/g,''));if(!p[0]||/^(nom|entreprise|raison sociale|société)$/i.test(p[0]))continue;const k=ekey(p[0]);if(seen.has(k))continue;seen.add(k);out.push({n:p[0].slice(0,120),v:(p[1]||'').slice(0,60)})}return out.slice(0,5000)}
+
+/* ---------- rendu ---------- */
+function render(force){
+ for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-selected',b.dataset.v===view&&(b.dataset.c===undefined||b.dataset.c===filt.c));
+ if(!V[view])view='dash';
+ const G=companies();
+ for(const [id,k] of [['nAlt','alt'],['nCdi','cdi'],['nCdd','cdd']])$('#'+id).textContent=`(${offers.filter(o=>o.ct===k).length})`;$('#nEnt').textContent=`(${G.length})`;$('#nPis').textContent=`(${pistes.length})`;$('#nTour').textContent=tour.length?`(${tour.length})`:'';
+ const a=document.activeElement;if(a&&a.closest&&a.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'&&view!=='off'&&!force)return;
+ $('#view').innerHTML=V[view]();
+ if(view==='tour')drawMap();
+}
+const ro=new ResizeObserver(()=>{if(view==='tour')drawMap()});ro.observe(document.body);
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;view=b.dataset.v;if(b.dataset.c!==undefined){filt.c=b.dataset.c;if(filt.c!=='alt')filt.t='';ls.set('vaf-f',filt)}history.replaceState(null,'','#'+view);render();scrollTo({top:0})});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]){view=h;render()}});
+document.addEventListener('click',async e=>{
+ const sg=e.target.closest('.segb');if(sg&&sg.dataset.t!==undefined){filt.t=sg.dataset.t;ls.set('vaf-f',filt);render();return}
+ if(sg){filt.c=sg.dataset.c;if(filt.c!=='alt')filt.t='';ls.set('vaf-f',filt);render();return}
+ const f=e.target.closest('[data-f]');if(f){fiche(f.dataset.f);return}
+ const t=e.target.closest('.tg');if(t){const k=t.dataset.k;tour=tour.includes(k)?tour.filter(x=>x!==k):[...tour,k];ls.set('vaf-tour',tour);if($('#fiche').classList.contains('on')&&$('#fiche').dataset.k===k)t.textContent=tour.includes(k)?'Retirer de la tournée':'Ajouter à la tournée';render();return}
+ const ad=e.target.closest('.add');if(ad){await saveSuivi(ad.dataset.k,ad.dataset.e,{statut:'a'},ad.dataset.v);render();return}
+ const cp=e.target.closest('.cp');if(cp){try{await navigator.clipboard.writeText($('#fiche')._msg[cp.dataset.t]);cp.textContent='Copié ✓'}catch(x){cp.textContent='Copie refusée'}return}
+ if(e.target.id==='fx'||e.target.id==='ov'){closeFiche();render();return}
+ if(e.target.id==='copy'){const L=filteredOffers();const txt=['Date\tPoste\tEntreprise\tVia école\tVille\tDomaine\tSource\tLien\tStatut'].concat(L.map(o=>{const c=(cibles[o.id]&&cibles[o.id].e)||o.cible||'';const ent=o.eco?c:o.e;return [o.d,o.t,ent,o.eco?o.e:'',o.v,o.p.n,o.src,o.url,statL((suivi[ekey(ent)]||{}).statut)].join('\t')})).join('\n');try{await navigator.clipboard.writeText(txt);e.target.textContent='Copié ✓'}catch(x){e.target.textContent='Copie refusée'}return}
+ if(e.target.id==='tclear'){tour=[];ls.set('vaf-tour',tour);render();return}
+ if(e.target.id==='tcopy'){const P=tourPlan();const txt=`Tournée au départ du campus Skilzh ${depart} – ≈ ${P.tot} km\n`+P.ord.map((s,i)=>{const su=suivi[s.g.k]||{};return `${i+1}. ${s.g.e} – ${s.v}${su.adresse?' – '+su.adresse:''}${su.contact?' – '+su.contact:''}${su.tel?' – '+su.tel:''}`}).join('\n')+'\n'+gmaps(P.ord).join('\n');try{await navigator.clipboard.writeText(txt);e.target.textContent='Copié ✓'}catch(x){e.target.textContent='Copie refusée'}return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#fiche').classList.contains('on')){closeFiche();render()}});
+document.addEventListener('input',e=>{
+ const id=e.target.id;
+ if(['q','fV','fP','fT','fD','fN'].includes(id)){const m={q:'q',fV:'v',fP:'p',fT:'t',fD:'d',fN:'n'}[id];filt[m]=id==='fN'?e.target.checked:e.target.value;ls.set('vaf-f',filt);const pos=e.target.selectionStart;render();const el=$('#'+id);if(el){el.focus();if(id==='q'&&pos!=null)el.setSelectionRange(pos,pos)}return}
+ if(id==='cq'){cliQ=e.target.value;const pos=e.target.selectionStart;render(true);const el=$('#cq');if(el){el.focus();el.setSelectionRange(pos,pos)}return}
+ if(id==='eHot'||id==='eCt'){efilt[id==='eHot'?'hot':'ct']=e.target.checked;ls.set('vaf-ef',efilt);render();return}
+ if(id==='sig'){sig=e.target.value;ls.set('vaf-sig',sig)}
+});
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.id==='dep'){depart=t.selectedIndex===1?'Brest':'Quimper';ls.set('vaf-dep',depart);render();return}
+ if(t.classList.contains('st')){await saveSuivi(t.dataset.k,t.dataset.e,{statut:t.value});t.blur();render();return}
+ if(t.classList.contains('ci')){await saveCible(t.dataset.id,t.value);t.blur();render();return}
+ if(t.dataset.s){const F=$('#fiche');await saveSuivi(F.dataset.k,F.dataset.e,{[t.dataset.s]:t.value},F.dataset.v);return}
+ if(t.id==='cf'&&t.files[0]){await importClients(t.files[0]);t.value='';return}
+});
+window.addEventListener('pagehide',()=>ls.set('vaf-seen',iso(new Date())));
+
+/* ---------- données ---------- */
+function ctOf(o){const t=String(o.t||'');
+ if(/\bCDD\b/i.test(t))return 'cdd';
+ if(/\bCDI\b/i.test(t)&&!/alternance|apprenti/i.test(t))return 'cdi';
+ if(CT[o.ct])return o.ct;
+ return 'alt'}
+function loadOffers(batches){
+ const seen=new Set(),all=[];maj='';
+ for(const b of batches){if((b.maj||'')>maj)maj=b.maj;for(const o of (b.offres||[])){if(!o||!o.t||!o.d)continue;const id=(o.url||'')+'|'+o.t+'|'+o.e;if(seen.has(id))continue;seen.add(id);all.push({...o,id:o.id||id,ct:ctOf(o),add:b.maj,p:pole(o.t),eco:ECO.test(o.e||'')})}}
+ offers=all;$('#info').textContent=(maj?`Dernière mise à jour des offres : ${fdate(maj)}. `:'')+(lastSeen?'':'Première visite : toutes les offres sont considérées comme nouvelles.');render();
+}
+const timer=setTimeout(()=>{if(!offers.length&&db)$('#info').textContent='Les données mettent du temps à arriver. Vérifie ta connexion internet puis recharge la page.'},10000);
+render();
+function mkDb(sb){
+ const JOURS_AFFICHES=240;
+ const since=iso(new Date(Date.now()-JOURS_AFFICHES*864e5));
+ async function fetchAll(t,mod){let out=[],from=0;for(;;){let q=sb.from(t).select('*').range(from,from+999);if(mod)q=mod(q);const {data,error}=await q;if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return out}
+ const parLot=(rows,key)=>{const m=new Map();for(const r of rows){const l=r.lot||'';if(!m.has(l))m.set(l,[]);m.get(l).push(r)}return [...m].map(([l,a])=>({id:'lot-'+l,data:()=>({maj:l,[key]:a})}))};
+ const toDocs={offres:r=>parLot(r,'offres'),pistes:r=>parLot(r,'pistes')};
+ return {
+  collection(name){return{onSnapshot(cb,fail){
+   const load=async()=>{try{const rows=await fetchAll(name,name==='offres'?q=>q.gte('d',since):null);cb({docs:toDocs[name]?toDocs[name](rows):rows.map(r=>({id:r.id,data:()=>r.data}))})}catch(e){console.error(e);fail&&fail(e)}};
+   load();let tm;sb.channel('rt-'+name).on('postgres_changes',{event:'*',schema:'public',table:name},()=>{clearTimeout(tm);tm=setTimeout(load,800)}).subscribe();
+  }}},
+  doc(path){const [t,id]=path.split('/');return{
+   async set(d){const {error}=await sb.from(t).upsert({id,data:d,updated_at:new Date().toISOString()});if(error)throw error},
+   async delete(){const {error}=await sb.from(t).delete().eq('id',id);if(error)throw error}
+  }}
+ };
+}
+(async()=>{
+ const C=window.VEILLE_CONFIG||{};
+ if(!window.supabase||!C.SUPABASE_URL||/A_REMPLACER/.test(C.SUPABASE_URL+C.SUPABASE_ANON_KEY)){clearTimeout(timer);$('#info').textContent='Application pas encore configurée : renseigne l\'adresse et la clé Supabase dans le fichier config.js (voir le guide d\'installation).';return}
+ const sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+ const showLogin=(msg)=>{$('#login').hidden=false;$('#logout').hidden=true;$('#lerr').textContent=msg||'';setTimeout(()=>$('#lmail').focus(),50)};
+ $('#lform').addEventListener('submit',async ev=>{ev.preventDefault();$('#lerr').textContent='Connexion…';
+  const {error}=await sb.auth.signInWithPassword({email:$('#lmail').value.trim(),password:$('#lpass').value});
+  if(error){$('#lerr').textContent='Adresse ou mot de passe incorrect.';return}
+  location.reload()});
+ $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){clearTimeout(timer);showLogin();return}
+ const mail=session.user.email||'';
+ const {data:mb}=await sb.from('membres').select('email').limit(1);
+ if(!mb||!mb.length){await sb.auth.signOut();clearTimeout(timer);showLogin(`L'adresse ${mail} n'est pas dans la liste des membres autorisés. Demande à l'administrateur de l'ajouter.`);return}
+ $('#logout').hidden=false;$('#logout').title='Connecté : '+mail;
+ who=mail.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+ db=mkDb(sb);
+ const fail=()=>{$('#info').textContent='Impossible de lire certaines données pour le moment.'};
+ db.collection('offres').onSnapshot(s=>{clearTimeout(timer);loadOffers(s.docs.map(d=>d.data()))},fail);
+ db.collection('pistes').onSnapshot(s=>{const a=[];for(const d of s.docs)for(const p of (d.data().pistes||[]))if(p&&p.e)a.push(p);pistes=a;render()},()=>{});
+ db.collection('suivi').onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=d.data();suivi=m;render()},()=>{});
+ db.collection('cibles').onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=d.data();cibles=m;render()},()=>{});
+ db.collection('clients').onSnapshot(s=>{const docs=s.docs.map(d=>({id:d.id,...d.data()}));cliDocs=docs.map(d=>d.id);const parts=docs.filter(d=>/^p\d+$/.test(d.id));const use=parts.length?parts:docs.filter(d=>d.id==='liste');use.sort((a,b)=>a.id.localeCompare(b.id));clients=use.flatMap(d=>d.lignes||[]);cliMaj=use.reduce((m,d)=>d.maj>m?d.maj:m,'');indexClients();render()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
